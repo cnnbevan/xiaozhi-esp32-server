@@ -106,10 +106,16 @@ async def main():
     if isinstance(server_config, dict):
         websocket_port = int(server_config.get("port", 8000))
 
+    # 获取配置的websocket地址，如果没有配置则使用默认格式
+    websocket_config = server_config.get("websocket", "")
+    if websocket_config and "你的" not in websocket_config and "你" not in websocket_config:
+        websocket_url = websocket_config
+    else:
+        websocket_url = f"ws://{get_local_ip()}:{websocket_port}/xiaozhi/v1/"
+
     logger.bind(tag=TAG).info(
-        "Websocket地址是\tws://{}:{}/xiaozhi/v1/",
-        get_local_ip(),
-        websocket_port,
+        "Websocket地址是\t{}",
+        websocket_url,
     )
 
     logger.bind(tag=TAG).info(

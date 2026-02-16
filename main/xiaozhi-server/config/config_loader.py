@@ -69,8 +69,15 @@ async def get_config_from_api_async(config):
         "secret": config["manager-api"].get("secret", ""),
     }
     auth_enabled = config_data.get("server", {}).get("auth", {}).get("enabled", False)
-    # server的配置以本地为准
+    # server的部分配置以本地为准，websocket等配置优先使用智控台的
     if config.get("server"):
+        # 保存智控台返回的websocket配置
+        api_websocket = config_data.get("server", {}).get("websocket", "")
+        api_mqtt_gateway = config_data.get("server", {}).get("mqtt_gateway")
+        api_mqtt_signature_key = config_data.get("server", {}).get("mqtt_signature_key")
+        api_udp_gateway = config_data.get("server", {}).get("udp_gateway")
+        api_timezone_offset = config_data.get("server", {}).get("timezone_offset")
+
         config_data["server"] = {
             "ip": config["server"].get("ip", ""),
             "port": config["server"].get("port", ""),
@@ -78,6 +85,23 @@ async def get_config_from_api_async(config):
             "vision_explain": config["server"].get("vision_explain", ""),
             "auth_key": config["server"].get("auth_key", ""),
         }
+
+        # 如果智控台有websocket配置，使用智控台的；否则使用本地的
+        if api_websocket:
+            config_data["server"]["websocket"] = api_websocket
+        elif config["server"].get("websocket"):
+            config_data["server"]["websocket"] = config["server"].get("websocket")
+
+        # 同样处理MQTT网关配置
+        if api_mqtt_gateway:
+            config_data["server"]["mqtt_gateway"] = api_mqtt_gateway
+        if api_mqtt_signature_key:
+            config_data["server"]["mqtt_signature_key"] = api_mqtt_signature_key
+        if api_udp_gateway:
+            config_data["server"]["udp_gateway"] = api_udp_gateway
+        if api_timezone_offset:
+            config_data["server"]["timezone_offset"] = api_timezone_offset
+
     config_data["server"]["auth"] = {"enabled": auth_enabled}
     # 如果服务器没有prompt_template，则从本地配置读取
     if not config_data.get("prompt_template"):

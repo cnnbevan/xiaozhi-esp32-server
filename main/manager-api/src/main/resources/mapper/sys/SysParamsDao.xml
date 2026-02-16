@@ -5,7 +5,16 @@
 
     <!-- 根据参数编码，查询value -->
 	<select id="getValueByCode" resultType="String">
-        select param_value from sys_params where param_code = #{paramCode}
+        <!--
+          sys_params 可能存在同一个 param_code 的多条记录（例如不同 param_type）。
+          智控台列表页默认仅展示 param_type=1（非系统参数）。
+          这里按 param_type desc 优先取 param_type=1，其次取最新 id，保证读取与智控台一致且结果唯一。
+        -->
+        select param_value
+        from sys_params
+        where param_code = #{paramCode}
+        order by param_type desc, id desc
+        limit 1
     </select>
 
     <!-- 获取参数编码列表 -->
