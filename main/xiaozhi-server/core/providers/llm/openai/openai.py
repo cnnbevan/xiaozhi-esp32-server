@@ -20,6 +20,14 @@ class LLMProvider(LLMProviderBase):
         timeout = config.get("timeout", 300)
         self.timeout = int(timeout) if timeout else 300
 
+        # 是否开启思考模式（默认不设置，由模型自身决定）
+        # 配置 enable_thinking: false 可关闭 qwen3 等模型的思考模式
+        enable_thinking = config.get("enable_thinking")
+        if enable_thinking is not None:
+            self.enable_thinking = bool(enable_thinking)
+        else:
+            self.enable_thinking = None
+
         param_defaults = {
             "max_tokens": int,
             "temperature": lambda x: round(float(x), 1),
@@ -76,6 +84,10 @@ class LLMProvider(LLMProviderBase):
             if value is not None:
                 request_params[key] = value
 
+        # 通过 extra_body 传递 enable_thinking 参数（用于 qwen3 等模型关闭思考模式）
+        if self.enable_thinking is not None:
+            request_params["extra_body"] = {"enable_thinking": self.enable_thinking}
+
         responses = self.client.chat.completions.create(**request_params)
 
         is_active = True
@@ -115,6 +127,10 @@ class LLMProvider(LLMProviderBase):
         for key, value in optional_params.items():
             if value is not None:
                 request_params[key] = value
+
+        # 通过 extra_body 传递 enable_thinking 参数（用于 qwen3 等模型关闭思考模式）
+        if self.enable_thinking is not None:
+            request_params["extra_body"] = {"enable_thinking": self.enable_thinking}
 
         stream = self.client.chat.completions.create(**request_params)
 
